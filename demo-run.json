@@ -1,0 +1,430 @@
+{
+  "scope": "Official Flagsmith CLI v2.0.0 against a local synthetic API fixture. Not a deployed Flagsmith instance.",
+  "scenes": [
+    {
+      "title": "01 / Review before changing",
+      "explanation": "A real Flagsmith CLI reads a synthetic staging flag. The plan expires after 15 minutes.",
+      "command": [
+        "plan",
+        "--project",
+        "42",
+        "--environment",
+        "FixtureEnvironment0001",
+        "--feature",
+        "receipt_demo",
+        "--api-url",
+        "http://127.0.0.1:9729",
+        "--to",
+        "off",
+        "--out",
+        "change.json"
+      ],
+      "exit_code": 0,
+      "output": {
+        "cli_calls": 2,
+        "cli_stdout_bytes": 221,
+        "result": {
+          "plan": {
+            "after": {
+              "enabled": false,
+              "feature": "receipt_demo",
+              "feature_id": 101,
+              "identity_overrides": 0,
+              "segment_overrides": 0,
+              "type": "STANDARD",
+              "value": "keep-this-value",
+              "variants": []
+            },
+            "before": {
+              "enabled": true,
+              "feature": "receipt_demo",
+              "feature_id": 101,
+              "identity_overrides": 0,
+              "segment_overrides": 0,
+              "type": "STANDARD",
+              "value": "keep-this-value",
+              "variants": []
+            },
+            "context": {
+              "api_url": "http://127.0.0.1:9729",
+              "environment": "FixtureEnvironment0001",
+              "feature": "receipt_demo",
+              "project": 42
+            },
+            "created": 1795784938,
+            "schema": 1,
+            "ttl_seconds": 900
+          },
+          "sha256": "ea868ca87947a06063be538bd8ec1462bd6e386e843e6e9fc98cdf7d38dcaed9"
+        }
+      },
+      "patches_total": 0
+    },
+    {
+      "title": "02 / Wrong approval is refused",
+      "explanation": "An approval hash for another plan cannot authorize this change. No PATCH request.",
+      "command": [
+        "apply",
+        "change.json",
+        "--approved-sha256",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "--receipt",
+        "wrong.intent"
+      ],
+      "exit_code": 2,
+      "output": {
+        "cli_calls": 0,
+        "error": "approval hash does not match this plan"
+      },
+      "patches_total": 0
+    },
+    {
+      "title": "03 / Apply and read back",
+      "explanation": "The demo harness approves this synthetic change. One write, then an independent server read.",
+      "command": [
+        "apply",
+        "change.json",
+        "--approved-sha256",
+        "ea868ca87947a06063be538bd8ec1462bd6e386e843e6e9fc98cdf7d38dcaed9",
+        "--receipt",
+        "change.intent"
+      ],
+      "exit_code": 0,
+      "output": {
+        "cli_calls": 5,
+        "cli_stdout_bytes": 486,
+        "result": {
+          "at": 1795784939,
+          "observed": {
+            "enabled": false,
+            "feature": "receipt_demo",
+            "feature_id": 101,
+            "identity_overrides": 0,
+            "segment_overrides": 0,
+            "type": "STANDARD",
+            "value": "keep-this-value",
+            "variants": []
+          },
+          "plan": {
+            "plan": {
+              "after": {
+                "enabled": false,
+                "feature": "receipt_demo",
+                "feature_id": 101,
+                "identity_overrides": 0,
+                "segment_overrides": 0,
+                "type": "STANDARD",
+                "value": "keep-this-value",
+                "variants": []
+              },
+              "before": {
+                "enabled": true,
+                "feature": "receipt_demo",
+                "feature_id": 101,
+                "identity_overrides": 0,
+                "segment_overrides": 0,
+                "type": "STANDARD",
+                "value": "keep-this-value",
+                "variants": []
+              },
+              "context": {
+                "api_url": "http://127.0.0.1:9729",
+                "environment": "FixtureEnvironment0001",
+                "feature": "receipt_demo",
+                "project": 42
+              },
+              "created": 1795784938,
+              "schema": 1,
+              "ttl_seconds": 900
+            },
+            "sha256": "ea868ca87947a06063be538bd8ec1462bd6e386e843e6e9fc98cdf7d38dcaed9"
+          },
+          "status": "verified"
+        }
+      },
+      "patches_total": 1
+    },
+    {
+      "title": "04 / Preserve an operator's edit",
+      "explanation": "The fixture simulates a later edit. Restoring an old receipt must not overwrite it.",
+      "command": [
+        "rollback-plan",
+        "change.intent.verified.json",
+        "--out",
+        "refused-restore.json"
+      ],
+      "exit_code": 2,
+      "output": {
+        "cli_calls": 2,
+        "error": "DRIFT: live state changed after this receipt; rollback refused"
+      },
+      "patches_total": 1
+    },
+    {
+      "title": "05 / Prepare a reviewed restore",
+      "explanation": "For the next scenario, the fixture is reset to the verified post-state. Rollback is a new plan.",
+      "command": [
+        "rollback-plan",
+        "change.intent.verified.json",
+        "--out",
+        "restore.json"
+      ],
+      "exit_code": 0,
+      "output": {
+        "cli_calls": 2,
+        "cli_stdout_bytes": 222,
+        "result": {
+          "plan": {
+            "after": {
+              "enabled": true,
+              "feature": "receipt_demo",
+              "feature_id": 101,
+              "identity_overrides": 0,
+              "segment_overrides": 0,
+              "type": "STANDARD",
+              "value": "keep-this-value",
+              "variants": []
+            },
+            "before": {
+              "enabled": false,
+              "feature": "receipt_demo",
+              "feature_id": 101,
+              "identity_overrides": 0,
+              "segment_overrides": 0,
+              "type": "STANDARD",
+              "value": "keep-this-value",
+              "variants": []
+            },
+            "context": {
+              "api_url": "http://127.0.0.1:9729",
+              "environment": "FixtureEnvironment0001",
+              "feature": "receipt_demo",
+              "project": 42
+            },
+            "created": 1795784939,
+            "schema": 1,
+            "ttl_seconds": 900
+          },
+          "sha256": "974abea539245bec634d2dbf4aace0c8f15bdf072c42f8ca24f93b357bbe83e7"
+        }
+      },
+      "patches_total": 1
+    },
+    {
+      "title": "06 / Restore and verify",
+      "explanation": "A second synthetic approval restores only the enabled bit. The flag value remains unchanged.",
+      "command": [
+        "apply",
+        "restore.json",
+        "--approved-sha256",
+        "974abea539245bec634d2dbf4aace0c8f15bdf072c42f8ca24f93b357bbe83e7",
+        "--receipt",
+        "restore.intent"
+      ],
+      "exit_code": 0,
+      "output": {
+        "cli_calls": 5,
+        "cli_stdout_bytes": 485,
+        "result": {
+          "at": 1795784940,
+          "observed": {
+            "enabled": true,
+            "feature": "receipt_demo",
+            "feature_id": 101,
+            "identity_overrides": 0,
+            "segment_overrides": 0,
+            "type": "STANDARD",
+            "value": "keep-this-value",
+            "variants": []
+          },
+          "plan": {
+            "plan": {
+              "after": {
+                "enabled": true,
+                "feature": "receipt_demo",
+                "feature_id": 101,
+                "identity_overrides": 0,
+                "segment_overrides": 0,
+                "type": "STANDARD",
+                "value": "keep-this-value",
+                "variants": []
+              },
+              "before": {
+                "enabled": false,
+                "feature": "receipt_demo",
+                "feature_id": 101,
+                "identity_overrides": 0,
+                "segment_overrides": 0,
+                "type": "STANDARD",
+                "value": "keep-this-value",
+                "variants": []
+              },
+              "context": {
+                "api_url": "http://127.0.0.1:9729",
+                "environment": "FixtureEnvironment0001",
+                "feature": "receipt_demo",
+                "project": 42
+              },
+              "created": 1795784939,
+              "schema": 1,
+              "ttl_seconds": 900
+            },
+            "sha256": "974abea539245bec634d2dbf4aace0c8f15bdf072c42f8ca24f93b357bbe83e7"
+          },
+          "status": "verified"
+        }
+      },
+      "patches_total": 2
+    },
+    {
+      "title": "07 / Unknown is not zero",
+      "explanation": "The raw API preserves an unknown override count. The workflow refuses to claim a global kill switch.",
+      "command": [
+        "plan",
+        "--project",
+        "42",
+        "--environment",
+        "FixtureEnvironment0001",
+        "--feature",
+        "receipt_demo",
+        "--api-url",
+        "http://127.0.0.1:9729",
+        "--to",
+        "off",
+        "--out",
+        "unknown.json"
+      ],
+      "exit_code": 2,
+      "output": {
+        "cli_calls": 2,
+        "error": "overrides exist or their count is unknown; no global kill-switch claim is safe"
+      },
+      "patches_total": 2
+    }
+  ],
+  "http_requests": [
+    [
+      "GET",
+      "/api/v1/environments/?project=42&page_size=999"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/FixtureEnvironment0001/"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/42/features/?environment=5&search=receipt_demo"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/?project=42&page_size=999"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/FixtureEnvironment0001/"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/42/features/?environment=5&search=receipt_demo"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/?project=42&page_size=999"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/42/features/?environment=5&search=receipt_demo&page_size=999"
+    ],
+    [
+      "PATCH",
+      "/api/__future__/environments/FixtureEnvironment0001/features/101/"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/?project=42&page_size=999"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/FixtureEnvironment0001/"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/42/features/?environment=5&search=receipt_demo"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/?project=42&page_size=999"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/FixtureEnvironment0001/"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/42/features/?environment=5&search=receipt_demo"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/?project=42&page_size=999"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/FixtureEnvironment0001/"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/42/features/?environment=5&search=receipt_demo"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/?project=42&page_size=999"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/FixtureEnvironment0001/"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/42/features/?environment=5&search=receipt_demo"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/?project=42&page_size=999"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/42/features/?environment=5&search=receipt_demo&page_size=999"
+    ],
+    [
+      "PATCH",
+      "/api/__future__/environments/FixtureEnvironment0001/features/101/"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/?project=42&page_size=999"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/FixtureEnvironment0001/"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/42/features/?environment=5&search=receipt_demo"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/?project=42&page_size=999"
+    ],
+    [
+      "GET",
+      "/api/v1/environments/FixtureEnvironment0001/"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/42/features/?environment=5&search=receipt_demo"
+    ]
+  ],
+  "patch_count": 2,
+  "model_token_count": null,
+  "token_note": "No isolated model-token telemetry. CLI stdout byte counts are not model token counts."
+}
